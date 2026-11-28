@@ -18,6 +18,8 @@ button{font-family:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--laranja);outline-offset:2px}
 .pagina{max-width:1100px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:900px){.pagina{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.pagina.uma{max-width:760px;grid-template-columns:minmax(0,1fr)!important}
+.portao{max-width:420px;margin:60px auto;padding:0 16px;text-align:center;display:flex;flex-direction:column;gap:16px;align-items:center}
 .coluna{display:flex;flex-direction:column;gap:18px;min-width:0}
 h1,h2,h3,p{margin:0}
 .cartao{background:#fff;border-radius:24px;padding:18px;box-shadow:0 2px 0 var(--borda);display:flex;flex-direction:column;gap:14px}
@@ -219,7 +221,15 @@ const params = new URLSearchParams(location.search);
 let CHAVE = params.get('chave') || guarda.get('chave') || '';
 if (params.get('chave')) guarda.set('chave', params.get('chave'));
 
-let estado = { hoje: '', registros: [], mesVisto: null, pin: guarda.get('pinPais') || '' };
+/* PIN fica só enquanto a aba estiver aberta (sessionStorage) */
+const sessao = {
+  get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+};
+guarda.del('pinPais'); // limpa o PIN que a versão anterior guardava
+const modoPais = () => location.hash === '#pais';
+let estado = { hoje: '', registros: [], mesVisto: null, pin: sessao.get('pinPais') || '' };
 
 async function getDados() {
   const r = await fetch(`${API}?acao=dados&chave=${encodeURIComponent(CHAVE)}`);
@@ -270,10 +280,22 @@ function render() {
     app.innerHTML = `<div class="carregando">Abra o painel pelo link completo (com a chave) que os pais guardaram.</div>`;
     return;
   }
-  app.innerHTML = `<div class="pagina"><section class="coluna" id="colIsa" aria-label="Parte da Isabela"></section><section class="coluna" id="colPais" aria-label="Para os pais"></section></div>`;
+  if (modoPais()) {
+    document.title = 'Painel dos pais';
+    if (!estado.pin) {
+      app.innerHTML = `<div class="portao">${svg(ICONES.cadeado, 44)}<h1 style="font-size:28px;font-weight:900">Painel dos pais</h1><p class="nota" style="font-size:15px">Digite o PIN para entrar.</p><button class="b-prim" id="bEntrarPais" style="width:100%">Digitar PIN</button></div>`;
+      abrirPin(() => render());
+      return;
+    }
+    app.innerHTML = `<div class="pagina uma"><section class="coluna" id="colPais" aria-label="Painel dos pais"></section></div>`;
+    renderPais();
+    return;
+  }
+  document.title = 'Atividades da Isabela';
+  app.innerHTML = `<div class="pagina"><section class="coluna" id="colIsa" aria-label="Hoje"></section><section class="coluna" id="colIsa2" aria-label="Minhas conquistas"></section></div>`;
   renderIsabela();
-  renderPais();
 }
+window.addEventListener('hashchange', () => { fechar('mPin'); fechar('mEditar'); render(); });
 
 function renderIsabela() {
   const hoje = estado.hoje, d = deISO(hoje), r = regDe(hoje) || {};
@@ -327,7 +349,8 @@ function renderIsabela() {
     <section class="cartao" aria-labelledby="hHoje">
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="titulo-sec" id="hHoje">Hoje</h2><span style="font-size:15px;font-weight:800;color:var(--roxo)">${feitos} de ${ATV.length}</span></div>
       ${grupos}
-    </section>
+    </section>`;
+  document.getElementById('colIsa2').innerHTML = `
     <div class="destaques">
       <div class="destaque" style="background:var(--laranja);color:var(--laranja-esc)">${svg(ICONES.estrela, 34, 'fill="#FFF3D6"')}<span class="num">${estrelas}</span><span class="rot">${estrelas === 1 ? 'estrela' : 'estrelas'} em ${MESES[d.getMonth()]}</span></div>
       <div class="destaque" style="background:var(--roxo);color:#fff">${svg(ICONES.fogo, 34)}<span class="num">${seq.atual}</span><span class="rot">${seq.atual === 1 ? 'dia seguido' : 'dias seguidos'} fazendo tudo!</span></div>
@@ -378,8 +401,8 @@ function renderPais() {
 
   document.getElementById('colPais').innerHTML = `
     <section class="cartao pais" aria-labelledby="hPais">
-      <div class="cab-pais"><div><h2 id="hPais" style="font-size:22px;font-weight:900">Para os pais</h2><span class="nota" style="font-size:14px">${estado.pin ? 'Modo pais ativo neste aparelho' : 'Acompanhe e ajuste os registros'}</span></div>
-        <button class="b-sec" id="bEditar">${svg(ICONES.cadeado, 16)}Editar</button></div>
+      <div class="cab-pais"><div><h1 id="hPais" style="font-size:24px;font-weight:900">Painel dos pais</h1><span class="nota" style="font-size:14px">Isabela · hoje ${pctDia(regDe(estado.hoje)) ?? 0}% feito</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="b-sec" id="bEditar">Editar hoje</button><button class="b-sec" id="bSairPais">Sair</button></div></div>
       <div class="stats">
         <div class="stat"><b>${completos}/${doMes.length}</b><span>dias completos</span></div>
         <div class="stat"><b>${media}%</b><span>média do mês</span></div>
@@ -439,8 +462,8 @@ async function teclaPin(t) {
   if (pinDigitado.length === 4) {
     const res = await post({ acao: 'conferirPin', pin: pinDigitado }).catch(() => ({ ok: false }));
     if (res.ok) {
-      estado.pin = pinDigitado; guarda.set('pinPais', pinDigitado);
-      fechar('mPin'); renderPais(); if (abrirPin.depois) abrirPin.depois();
+      estado.pin = pinDigitado; sessao.set('pinPais', pinDigitado);
+      fechar('mPin'); if (abrirPin.depois) abrirPin.depois(); else render();
     } else {
       document.getElementById('pinErro').textContent = 'PIN errado. Depois de 5 tentativas, espere 15 minutos.';
       pinDigitado = ''; desenharPin();
@@ -474,7 +497,7 @@ async function salvarEdicao() {
   try {
     const res = await post({ acao: 'ajustar', pin: estado.pin, dia: edicao.dia, respostas: edicao.respostas, textos: edicao.textos });
     if (!res.ok) {
-      if (res.erro === 'pin') { estado.pin = ''; guarda.del('pinPais'); fechar('mEditar'); aviso('PIN não confere. Digite de novo.'); return; }
+      if (res.erro === 'pin') { estado.pin = ''; sessao.del('pinPais'); fechar('mEditar'); render(); aviso('PIN não confere. Digite de novo.'); return; }
       throw new Error(res.erro);
     }
     const i = estado.registros.findIndex((r) => r.data === edicao.dia);
@@ -512,7 +535,8 @@ document.addEventListener('click', (e) => {
     case 'bEditar': return abrirEditar(estado.hoje);
     case 'bEdCancelar': return fechar('mEditar');
     case 'bEdSalvar': return salvarEdicao();
-    case 'bSair': estado.pin = ''; guarda.del('pinPais'); fechar('mEditar'); renderPais(); return aviso('Modo pais desligado neste aparelho.');
+    case 'bSair': case 'bSairPais': estado.pin = ''; sessao.del('pinPais'); fechar('mEditar'); render(); return aviso('Você saiu do painel dos pais.');
+    case 'bEntrarPais': return abrirPin(() => render());
     case 'mesAnt': case 'mesProx': {
       const ref = estado.mesVisto || estado.hoje.slice(0, 7); let [y, m] = ref.split('-').map(Number);
       m += t.id === 'mesAnt' ? -1 : 1; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
