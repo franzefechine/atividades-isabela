@@ -151,11 +151,11 @@ label.rot{font-size:14px;font-weight:800;color:var(--cinza);display:block;margin
       <h2 id="tContar">O que você fez?</h2>
     </div>
     <div>
-      <span class="rot" style="font-size:14px;font-weight:800;color:var(--cinza)">Toque para escolher rápido</span>
+      <span class="rot" style="font-size:14px;font-weight:800;color:var(--cinza)">Toque em tudo o que você fez</span>
       <div class="chips" id="chips" style="margin-top:8px"></div>
     </div>
     <div>
-      <label class="rot" for="txtContar">Ou escreva do seu jeito</label>
+      <label class="rot" for="txtContar">Fez outra coisa? Escreva aqui</label>
       <textarea id="txtContar" rows="3" maxlength="200"></textarea>
       <p class="nota" style="margin-top:6px">Dica: toque no microfone do teclado para falar.</p>
     </div>
@@ -605,15 +605,19 @@ document.addEventListener('click', (e) => {
     return responder(a.id, t.dataset.v);
   }
   if (t.dataset.chip !== undefined) {
-    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === t)));
-    document.getElementById('txtContar').value = t.dataset.chip; return;
+    t.setAttribute('aria-pressed', String(t.getAttribute('aria-pressed') !== 'true')); return;
   }
   if (t.dataset.tecla) return teclaPin(t.dataset.tecla);
   if (t.dataset.editar) return abrirResumo(t.dataset.editar);
   if (t.dataset.ed) { edicao.respostas[t.dataset.ed] = edicao.respostas[t.dataset.ed] === t.dataset.v ? '' : t.dataset.v; return desenharEdicao(); }
   switch (t.id) {
     case 'bContarVoltar': return fechar('mContar');
-    case 'bContarSalvar': { const txt = document.getElementById('txtContar').value.trim(); fechar('mContar'); return responder(pendente.id, 'Sim', txt); }
+    case 'bContarSalvar': {
+      const marcados = [...document.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.chip);
+      const livre = document.getElementById('txtContar').value.trim();
+      const txt = marcados.concat(livre ? [livre] : []).join(', ');
+      fechar('mContar'); return responder(pendente.id, 'Sim', txt);
+    }
     case 'bEditar': return abrirEditar(estado.hoje);
     case 'bEdCancelar': return fechar('mEditar');
     case 'bEdSalvar': return salvarEdicao();
