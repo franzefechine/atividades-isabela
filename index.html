@@ -6,8 +6,24 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#F5F3FF">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Isabela">
-<title>Atividades da Isabela</title>
+<meta name="apple-mobile-web-app-title" id="appTitle" content="Diário da Bela">
+<title>Diário da Bela</title>
+<link rel="icon" id="favIcon" href="icons/bela-192.png">
+<link rel="apple-touch-icon" id="appleIcon" href="icons/bela-180.png">
+<link rel="manifest" id="manifesto" href="manifest-bela.json">
+<script>
+/* ícone, nome e atalho mudam conforme o link: normal = Isabela, #pais = pais */
+function identidade() {
+  var p = location.hash === '#pais', t = p ? 'pais' : 'bela';
+  document.getElementById('appleIcon').href = 'icons/' + t + '-180.png';
+  document.getElementById('favIcon').href = 'icons/' + t + '-192.png';
+  document.getElementById('manifesto').href = 'manifest-' + t + '.json';
+  document.getElementById('appTitle').content = p ? 'Bela · Pais' : 'Diário da Bela';
+  document.title = p ? 'Diário da Bela · Pais' : 'Diário da Bela';
+}
+identidade();
+window.addEventListener('hashchange', identidade);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -281,7 +297,7 @@ function render() {
     return;
   }
   if (modoPais()) {
-    document.title = 'Painel dos pais';
+    identidade();
     if (!estado.pin) {
       app.innerHTML = `<div class="portao">${svg(ICONES.cadeado, 44)}<h1 style="font-size:28px;font-weight:900">Painel dos pais</h1><p class="nota" style="font-size:15px">Digite o PIN para entrar.</p><button class="b-prim" id="bEntrarPais" style="width:100%">Digitar PIN</button></div>`;
       abrirPin(() => render());
@@ -291,7 +307,7 @@ function render() {
     renderPais();
     return;
   }
-  document.title = 'Atividades da Isabela';
+  identidade();
   app.innerHTML = `<div class="pagina"><section class="coluna" id="colIsa" aria-label="Hoje"></section><section class="coluna" id="colIsa2" aria-label="Minhas conquistas"></section></div>`;
   renderIsabela();
 }
