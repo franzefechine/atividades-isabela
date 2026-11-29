@@ -1,0 +1,21 @@
+{
+  "name": "Diário da Bela",
+  "short_name": "Diário da Bela",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F3FF",
+  "theme_color": "#5B3FD9",
+  "icons": [
+    {
+      "src": "icons/bela-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/bela-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
