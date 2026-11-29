@@ -1,19 +1,17 @@
 {
-  "name": "Diário da Bela · Pais",
-  "short_name": "Bela · Pais",
-  "start_url": "./#pais",
-  "scope": "./",
+  "name": "Diário da Bela",
+  "short_name": "Diário da Bela",
   "display": "standalone",
-  "background_color": "#241B4D",
-  "theme_color": "#241B4D",
+  "background_color": "#F5F3FF",
+  "theme_color": "#5B3FD9",
   "icons": [
     {
-      "src": "icons/pais-192.png",
+      "src": "icons/bela-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icons/pais-512.png",
+      "src": "icons/bela-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

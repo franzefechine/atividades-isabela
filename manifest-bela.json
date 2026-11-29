@@ -1,8 +1,6 @@
 {
   "name": "Diário da Bela",
   "short_name": "Diário da Bela",
-  "start_url": "./",
-  "scope": "./",
   "display": "standalone",
   "background_color": "#F5F3FF",
   "theme_color": "#5B3FD9",

@@ -12,13 +12,9 @@
 <link rel="apple-touch-icon" id="appleIcon" href="icons/bela-180.png">
 <link rel="manifest" id="manifesto" href="manifest-bela.json">
 <script>
-/* ícone, nome e atalho mudam conforme o link: normal = Isabela, #pais = pais */
+/* um ícone só (o da Isabela); o título muda quando o painel dos pais está aberto */
 function identidade() {
-  var p = location.hash === '#pais', t = p ? 'pais' : 'bela';
-  document.getElementById('appleIcon').href = 'icons/' + t + '-180.png';
-  document.getElementById('favIcon').href = 'icons/' + t + '-192.png';
-  document.getElementById('manifesto').href = 'manifest-' + t + '.json';
-  document.getElementById('appTitle').content = p ? 'Bela · Pais' : 'Diário da Bela';
+  var p = location.hash === '#pais';
   document.title = p ? 'Diário da Bela · Pais' : 'Diário da Bela';
 }
 identidade();
@@ -132,6 +128,16 @@ label.rot{font-size:14px;font-weight:800;color:var(--cinza);display:block;margin
 .item-ed{display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #F1EFF8;padding-bottom:14px}
 .item-ed .n{font-size:15px;font-weight:800}
 .aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;font-size:15px;z-index:20;display:none;max-width:90vw;text-align:center}
+.cab h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+@media (max-width:600px){#mEditar{padding:0;align-items:stretch}#mEditar .folha{max-width:none;border-radius:0;height:100vh;height:100dvh;max-height:none;padding-top:0}}
+.topo-ed{position:sticky;top:0;z-index:3;background:#fff;margin:0 -20px;padding:14px 20px 12px;border-bottom:1px solid var(--borda);display:flex;align-items:center;gap:10px}
+.topo-ed h2{flex:1;font-size:20px!important;margin:0}
+.topo-ed button{min-height:44px;padding:0 14px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:800}
+.res-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #F1EFF8}
+.res-item .sinal{width:28px;text-align:center;font-size:18px;font-weight:900}
+.res-item .n{font-size:15px;font-weight:800}
+.res-item .txt{font-size:14px;font-weight:700;color:var(--cinza)}
+#mResumo .folha{max-height:85vh;max-height:85dvh}
 .carregando{padding:60px 20px;text-align:center;font-size:18px;font-weight:800;color:var(--cinza)}
 </style>
 </head>
@@ -162,8 +168,9 @@ label.rot{font-size:14px;font-weight:800;color:var(--cinza);display:block;margin
 
 <div class="modal" id="mPin" role="dialog" aria-modal="true" aria-labelledby="tPin">
   <div class="folha" style="align-items:center;text-align:center">
-    <h2 id="tPin">Modo pais</h2>
-    <p class="nota" style="font-size:15px">Digite o PIN para editar</p>
+    <img src="icons/pais-180.png" alt="" width="72" height="72" style="border-radius:18px">
+    <h2 id="tPin">Painel dos pais</h2>
+    <p class="nota" style="font-size:15px">Digite o PIN para entrar</p>
     <div class="pin-pontos" id="pinPontos" aria-live="polite"></div>
     <p class="erro" id="pinErro"></p>
     <div class="teclado" id="teclado" style="width:100%"></div>
@@ -172,19 +179,32 @@ label.rot{font-size:14px;font-weight:800;color:var(--cinza);display:block;margin
 
 <div class="modal" id="mEditar" role="dialog" aria-modal="true" aria-labelledby="tEditar">
   <div class="folha">
-    <div class="faixa-pais"><span>Modo pais ativo</span><button id="bSair">Sair</button></div>
+    <div class="topo-ed">
+      <h2 id="tEditar">Editar dia</h2>
+      <button id="bEdCancelar" style="border:2px solid var(--lilas);background:#fff;color:var(--roxo-esc)">Cancelar</button>
+      <button id="bEdSalvar" style="border:0;background:var(--roxo);color:#fff">Salvar</button>
+    </div>
     <div>
       <label class="rot" for="edDia">Dia</label>
       <input type="date" id="edDia">
       <p class="nota" id="edInfo" style="margin-top:6px"></p>
     </div>
-    <h2 id="tEditar" style="font-size:20px">Editar respostas</h2>
     <div id="edItens" style="display:flex;flex-direction:column;gap:14px"></div>
-    <div class="acoes">
-      <button class="b-voltar" id="bEdCancelar">Cancelar</button>
-      <button class="b-prim" id="bEdSalvar">Salvar ajuste</button>
-    </div>
     <p class="nota">Cada ajuste vai para a aba “Histórico de ajustes” da planilha.</p>
+  </div>
+</div>
+
+<div class="modal" id="mResumo" role="dialog" aria-modal="true" aria-labelledby="tResumo">
+  <div class="folha">
+    <div>
+      <h2 id="tResumo">Dia</h2>
+      <p class="nota" id="resInfo" style="margin-top:4px"></p>
+    </div>
+    <div id="resItens"></div>
+    <div class="acoes">
+      <button class="b-voltar" id="bResFechar">Fechar</button>
+      <button class="b-prim" id="bResEditar">Editar este dia</button>
+    </div>
   </div>
 </div>
 
@@ -236,6 +256,11 @@ const guarda = {
 const params = new URLSearchParams(location.search);
 let CHAVE = params.get('chave') || guarda.get('chave') || '';
 if (params.get('chave')) guarda.set('chave', params.get('chave'));
+// mantém a chave no endereço: atalhos da tela inicial (iPhone/iPad) não enxergam o que o Safari guardou
+if (CHAVE && !params.get('chave')) {
+  params.set('chave', CHAVE);
+  try { history.replaceState(null, '', location.pathname + '?' + params.toString() + location.hash); } catch (e) {}
+}
 
 /* PIN fica só enquanto a aba estiver aberta (sessionStorage) */
 const sessao = {
@@ -299,8 +324,10 @@ function render() {
   if (modoPais()) {
     identidade();
     if (!estado.pin) {
-      app.innerHTML = `<div class="portao">${svg(ICONES.cadeado, 44)}<h1 style="font-size:28px;font-weight:900">Painel dos pais</h1><p class="nota" style="font-size:15px">Digite o PIN para entrar.</p><button class="b-prim" id="bEntrarPais" style="width:100%">Digitar PIN</button></div>`;
-      abrirPin(() => render());
+      // sem PIN: mostra a página da Isabela por baixo e pede o PIN
+      app.innerHTML = `<div class="pagina"><section class="coluna" id="colIsa" aria-label="Hoje"></section><section class="coluna" id="colIsa2" aria-label="Minhas conquistas"></section></div>`;
+      renderIsabela();
+      if (!document.getElementById('mPin').classList.contains('aberto')) abrirPin(() => render());
       return;
     }
     app.innerHTML = `<div class="pagina uma"><section class="coluna" id="colPais" aria-label="Painel dos pais"></section></div>`;
@@ -311,7 +338,7 @@ function render() {
   app.innerHTML = `<div class="pagina"><section class="coluna" id="colIsa" aria-label="Hoje"></section><section class="coluna" id="colIsa2" aria-label="Minhas conquistas"></section></div>`;
   renderIsabela();
 }
-window.addEventListener('hashchange', () => { fechar('mPin'); fechar('mEditar'); render(); });
+window.addEventListener('hashchange', () => { fechar('mPin'); fechar('mEditar'); fechar('mResumo'); render(); });
 
 function renderIsabela() {
   const hoje = estado.hoje, d = deISO(hoje), r = regDe(hoje) || {};
@@ -360,7 +387,7 @@ function renderIsabela() {
     || `<p class="vazio">Quando você contar o que fez para ajudar ou uma gentileza, aparece aqui!</p>`;
 
   document.getElementById('colIsa').innerHTML = `
-    <div class="cab"><div><p class="cab-data">${SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}</p><h1>Oi, Isabela!</h1></div></div>
+    <div class="cab"><div><p class="cab-data">${SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}</p><h1 id="tituloIsa">Oi, Isabela!</h1></div></div>
     ${feitos === ATV.length ? `<div class="festa">${svg(ICONES.estrela, 28)} Você fez tudo hoje! A estrela do dia é sua!</div>` : ''}
     <section class="cartao" aria-labelledby="hHoje">
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="titulo-sec" id="hHoje">Hoje</h2><span style="font-size:15px;font-weight:800;color:var(--roxo)">${feitos} de ${ATV.length}</span></div>
@@ -431,7 +458,7 @@ function renderPais() {
       ${barras}
       <h3 style="font-size:17px;font-weight:800">Últimos dias</h3>
       ${ult.length ? `<div class="tabela"><table><thead><tr><th>Dia</th>${ATV.map((a) => `<th>${a.curto || CURTO[a.id]}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table></div>` : '<p class="vazio">Ainda não há registros.</p>'}
-      <p class="nota">✓ feito · ✕ não feito · – sem dever · embaixo da data: de onde veio a resposta. Toque em um dia para editar.</p>
+      <p class="nota">✓ feito · ✕ não feito · – sem dever · embaixo da data: de onde veio a resposta. Toque em um dia para ver o resumo.</p>
     </section>`;
 }
 
@@ -487,6 +514,40 @@ async function teclaPin(t) {
   }
 }
 
+/* ---------- resumo do dia (só leitura) ---------- */
+function abrirResumo(dia) {
+  abrirResumo.dia = dia;
+  const r = regDe(dia) || {};
+  const d = deISO(dia);
+  document.getElementById('tResumo').textContent = `${SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  const p = pctDia(regDe(dia));
+  document.getElementById('resInfo').textContent = r.origem ? `${p}% feito · respondido por: ${r.origem} · última atualização ${r.atualizado}` : 'Sem registro neste dia.';
+  document.getElementById('resItens').innerHTML = ATV.map((a) => {
+    const v = r[a.id];
+    const s = v === 'Sim' ? ['✓', 'ok'] : v === 'Não' ? ['✕', 'no'] : v === 'Sem dever' ? ['–', 'sd'] : ['·', 'sd'];
+    const rot = v === 'Sim' ? 'Fez' : v === 'Não' ? 'Não fez' : v === 'Sem dever' ? 'Sem dever' : 'Sem resposta';
+    const txt = a.texto && r[a.texto] ? `<div class="txt">“${esc(r[a.texto])}”</div>` : '';
+    return `<div class="res-item"><span class="sinal ${s[1]}" aria-hidden="true">${s[0]}</span><div><div class="n">${a.nome}</div><div class="txt">${rot}</div>${txt}</div></div>`;
+  }).join('');
+  abrir('mResumo');
+}
+
+/* ---------- acesso escondido: segurar "Oi, Isabela!" por 3 segundos ---------- */
+let toqueLongo = null;
+function cancelaToque() { clearTimeout(toqueLongo); toqueLongo = null; }
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest || !e.target.closest('#tituloIsa') || modoPais()) return;
+  cancelaToque();
+  toqueLongo = setTimeout(() => {
+    toqueLongo = null;
+    if (navigator.vibrate) { try { navigator.vibrate(30); } catch (er) {} }
+    if (estado.pin) location.hash = '#pais';
+    else abrirPin(() => { location.hash = '#pais'; });
+  }, 3000);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, cancelaToque));
+document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('#tituloIsa')) e.preventDefault(); });
+
 let edicao = {};
 function abrirEditar(dia) {
   if (!estado.pin) return abrirPin(() => abrirEditar(dia));
@@ -496,6 +557,7 @@ function abrirEditar(dia) {
   const r = regDe(dia) || {};
   edicao = { dia, respostas: {}, textos: {} };
   ATV.forEach((a) => { edicao.respostas[a.id] = r[a.id] || ''; if (a.texto) edicao.textos[a.id] = r[a.texto] || ''; });
+  document.getElementById('tEditar').textContent = `Editar ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
   document.getElementById('edInfo').textContent = r.origem ? `Respondido por: ${r.origem} · última atualização ${r.atualizado}` : 'Sem registro neste dia.';
   desenharEdicao();
   abrir('mEditar');
@@ -525,8 +587,12 @@ async function salvarEdicao() {
 }
 
 /* ---------- modais ---------- */
-function abrir(id) { const m = document.getElementById(id); m.classList.add('aberto'); const f = m.querySelector('button, textarea, input'); if (f) f.focus(); }
-function fechar(id) { document.getElementById(id).classList.remove('aberto'); }
+function abrir(id) { const m = document.getElementById(id); m.classList.add('aberto'); const fo = m.querySelector('.folha'); if (fo) fo.scrollTop = 0; const f = m.querySelector('button, textarea, input'); if (f) f.focus({ preventScroll: true }); if (fo) fo.scrollTop = 0; }
+function fechar(id) {
+  document.getElementById(id).classList.remove('aberto');
+  // fechou o PIN sem entrar: volta para a página da Isabela
+  if (id === 'mPin' && modoPais() && !estado.pin) location.hash = '';
+}
 document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) fechar(m.id); }));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.modal.aberto').forEach((m) => fechar(m.id)); });
 
@@ -543,7 +609,7 @@ document.addEventListener('click', (e) => {
     document.getElementById('txtContar').value = t.dataset.chip; return;
   }
   if (t.dataset.tecla) return teclaPin(t.dataset.tecla);
-  if (t.dataset.editar) return abrirEditar(t.dataset.editar);
+  if (t.dataset.editar) return abrirResumo(t.dataset.editar);
   if (t.dataset.ed) { edicao.respostas[t.dataset.ed] = edicao.respostas[t.dataset.ed] === t.dataset.v ? '' : t.dataset.v; return desenharEdicao(); }
   switch (t.id) {
     case 'bContarVoltar': return fechar('mContar');
@@ -551,8 +617,9 @@ document.addEventListener('click', (e) => {
     case 'bEditar': return abrirEditar(estado.hoje);
     case 'bEdCancelar': return fechar('mEditar');
     case 'bEdSalvar': return salvarEdicao();
-    case 'bSair': case 'bSairPais': estado.pin = ''; sessao.del('pinPais'); fechar('mEditar'); render(); return aviso('Você saiu do painel dos pais.');
-    case 'bEntrarPais': return abrirPin(() => render());
+    case 'bSairPais': estado.pin = ''; sessao.del('pinPais'); fechar('mEditar'); fechar('mResumo'); history.replaceState(null, '', location.pathname + location.search); render(); return aviso('Você saiu do painel dos pais.');
+    case 'bResFechar': return fechar('mResumo');
+    case 'bResEditar': { const dia = abrirResumo.dia; fechar('mResumo'); return abrirEditar(dia); }
     case 'mesAnt': case 'mesProx': {
       const ref = estado.mesVisto || estado.hoje.slice(0, 7); let [y, m] = ref.split('-').map(Number);
       m += t.id === 'mesAnt' ? -1 : 1; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
